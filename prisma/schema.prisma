@@ -1,0 +1,217 @@
+// ============================================================
+// BIYAHEGO - final ERD (16 tables)
+// Column names follow the approved documentation (snake_case).
+// Every relation uses onDelete: Restrict and onUpdate: Cascade.
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Identity and access ----------
+
+model Role {
+  role_id   Int    @id @default(autoincrement())
+  role_name String @unique @db.VarChar(50)
+
+  users User[]
+
+  @@map("role")
+}
+
+model User {
+  user_id       Int      @id @default(autoincrement())
+  role_id       Int
+  full_name     String   @db.VarChar(100)
+  email         String   @unique @db.VarChar(191)
+  mobile_number String?  @db.VarChar(20)
+  password_hash String   @db.VarChar(255)
+  created_at    DateTime @default(now()) @db.DateTime(3)
+
+  role     Role      @relation(fields: [role_id], references: [role_id], onDelete: Restrict, onUpdate: Cascade)
+  bookings Booking[]
+
+  @@map("user")
+}
+
+// ---------- Fleet ----------
+
+model Operator {
+  operator_id    Int     @id @default(autoincrement())
+  operator_name  String  @unique @db.VarChar(100)
+  contact_number String? @db.VarChar(20)
+
+  vehicles Vehicle[]
+
+  @@map("operator")
+}
+
+model Vehicle {
+  vehicle_id   Int    @id @default(autoincrement())
+  operator_id  Int
+  plate_number String @unique @db.VarChar(20)
+  vehicle_type String @db.VarChar(50)
+
+  operator Operator @relation(fields: [operator_id], references: [operator_id], onDelete: Restrict, onUpdate: Cascade)
+  seats    Seat[]
+  trips    Trip[]
+
+  @@map("vehicle")
+}
+
+model SeatType {
+  seat_type_id Int    @id @default(autoincrement())
+  type_name    String @unique @db.VarChar(50)
+
+  seats Seat[]
+  fares Fare[]
+
+  @@map("seat_type")
+}
+
+model Seat {
+  seat_id      Int    @id @default(autoincrement())
+  vehicle_id   Int
+  seat_type_id Int
+  seat_number  String @db.VarChar(10)
+
+  vehicle   Vehicle   @relation(fields: [vehicle_id], references: [vehicle_id], onDelete: Restrict, onUpdate: Cascade)
+  seat_type SeatType  @relation(fields: [seat_type_id], references: [seat_type_id], onDelete: Restrict, onUpdate: Cascade)
+  bookings  Booking[]
+
+  @@unique([vehicle_id, seat_number])
+  @@map("seat")
+}
+
+// ---------- Schedule and pricing ----------
+
+model Route {
+  route_id    Int    @id @default(autoincrement())
+  origin      String @db.VarChar(100)
+  destination String @db.VarChar(100)
+
+  trips Trip[]
+  fares Fare[]
+
+  @@unique([origin, destination])
+  @@map("route")
+}
+
+model TripStatus {
+  trip_status_id Int    @id @default(autoincrement())
+  status_name    String @unique @db.VarChar(50)
+
+  trips Trip[]
+
+  @@map("trip_status")
+}
+
+model Trip {
+  trip_id        Int      @id @default(autoincrement())
+  route_id       Int
+  vehicle_id     Int
+  trip_status_id Int
+  departure_time DateTime @db.DateTime(3)
+  arrival_time   DateTime @db.DateTime(3)
+
+  route       Route      @relation(fields: [route_id], references: [route_id], onDelete: Restrict, onUpdate: Cascade)
+  vehicle     Vehicle    @relation(fields: [vehicle_id], references: [vehicle_id], onDelete: Restrict, onUpdate: Cascade)
+  trip_status TripStatus @relation(fields: [trip_status_id], references: [trip_status_id], onDelete: Restrict, onUpdate: Cascade)
+  bookings    Booking[]
+
+  @@map("trip")
+}
+
+model Fare {
+  fare_id      Int     @id @default(autoincrement())
+  route_id     Int
+  seat_type_id Int
+  base_fare    Decimal @db.Decimal(10, 2)
+
+  route     Route    @relation(fields: [route_id], references: [route_id], onDelete: Restrict, onUpdate: Cascade)
+  seat_type SeatType @relation(fields: [seat_type_id], references: [seat_type_id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([route_id, seat_type_id])
+  @@map("fare")
+}
+
+model FareDiscount {
+  discount_id      Int     @id @default(autoincrement())
+  discount_name    String  @unique @db.VarChar(50)
+  discount_percent Decimal @db.Decimal(5, 2)
+
+  bookings Booking[]
+
+  @@map("fare_discount")
+}
+
+// ---------- Reservation ----------
+
+model BookingStatus {
+  booking_status_id Int    @id @default(autoincrement())
+  status_name       String @unique @db.VarChar(50)
+
+  bookings Booking[]
+
+  @@map("booking_status")
+}
+
+model Booking {
+  booking_id        Int      @id @default(autoincrement())
+  user_id           Int
+  trip_id           Int
+  seat_id           Int
+  booking_status_id Int
+  discount_id       Int
+  created_at        DateTime @default(now()) @db.DateTime(3)
+
+  user           User          @relation(fields: [user_id], references: [user_id], onDelete: Restrict, onUpdate: Cascade)
+  trip           Trip          @relation(fields: [trip_id], references: [trip_id], onDelete: Restrict, onUpdate: Cascade)
+  seat           Seat          @relation(fields: [seat_id], references: [seat_id], onDelete: Restrict, onUpdate: Cascade)
+  booking_status BookingStatus @relation(fields: [booking_status_id], references: [booking_status_id], onDelete: Restrict, onUpdate: Cascade)
+  fare_discount  FareDiscount  @relation(fields: [discount_id], references: [discount_id], onDelete: Restrict, onUpdate: Cascade)
+  payment        Payment?
+
+  @@index([trip_id, seat_id])
+  @@map("booking")
+}
+
+// ---------- Payment ----------
+
+model PaymentMethod {
+  payment_method_id Int    @id @default(autoincrement())
+  method_name       String @unique @db.VarChar(50)
+
+  payments Payment[]
+
+  @@map("payment_method")
+}
+
+model PaymentStatus {
+  payment_status_id Int    @id @default(autoincrement())
+  status_name       String @unique @db.VarChar(50)
+
+  payments Payment[]
+
+  @@map("payment_status")
+}
+
+model Payment {
+  payment_id        Int       @id @default(autoincrement())
+  booking_id        Int       @unique
+  payment_method_id Int
+  payment_status_id Int
+  amount            Decimal   @db.Decimal(10, 2)
+  paid_at           DateTime? @db.DateTime(3)
+
+  booking        Booking       @relation(fields: [booking_id], references: [booking_id], onDelete: Restrict, onUpdate: Cascade)
+  payment_method PaymentMethod @relation(fields: [payment_method_id], references: [payment_method_id], onDelete: Restrict, onUpdate: Cascade)
+  payment_status PaymentStatus @relation(fields: [payment_status_id], references: [payment_status_id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@map("payment")
+}
