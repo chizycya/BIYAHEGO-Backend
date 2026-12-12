@@ -24,6 +24,7 @@ model Role {
   @@map("role")
 }
 
+
 model User {
   user_id       Int      @id @default(autoincrement())
   role_id       Int
@@ -33,11 +34,22 @@ model User {
   password_hash String   @db.VarChar(255)
   created_at    DateTime @default(now()) @db.DateTime(3)
 
+  verified_discount_id Int?
+  discount_verified_at DateTime? @db.DateTime(3)
+  discount_verified_by Int?
+
   role     Role      @relation(fields: [role_id], references: [role_id], onDelete: Restrict, onUpdate: Cascade)
   bookings Booking[]
 
+  verified_discount FareDiscount? @relation("VerifiedDiscount", fields: [verified_discount_id], references: [discount_id], onDelete: Restrict, onUpdate: Cascade)
+
+  discount_verifier User? @relation("DiscountVerifier", fields: [discount_verified_by], references: [user_id], onDelete: Restrict, onUpdate: Cascade)
+
+  verified_users User[] @relation("DiscountVerifier")
+
   @@map("user")
 }
+
 
 // ---------- Fleet ----------
 
@@ -147,6 +159,7 @@ model FareDiscount {
 
   bookings Booking[]
 
+  verified_users User[] @relation("VerifiedDiscount")
   @@map("fare_discount")
 }
 

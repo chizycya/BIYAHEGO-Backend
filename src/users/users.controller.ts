@@ -5,6 +5,7 @@ import { Roles } from '../common/decorators/roles.decorator';
 import type { AuthUser } from '../common/types/auth-user';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { VerifyDiscountDto } from './dto/verify-discount.dto';
 import { UsersService } from './users.service';
 
 @ApiTags('Users')
@@ -37,6 +38,36 @@ export class UsersController {
   @ApiOperation({ summary: 'Update a user (admin, or the user themselves; only an admin can change role_id)' })
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateUserDto, @CurrentUser() actor: AuthUser) {
     return this.users.update(id, dto, actor);
+  }
+
+
+  @Put(':id/verify-discount')
+  @Roles('admin')
+  @ApiOperation({
+    summary: 'Approve passenger discount eligibility (admin)',
+  })
+  verifyDiscount(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: VerifyDiscountDto,
+    @CurrentUser() actor: AuthUser,
+  ) {
+    return this.users.verifyDiscount(
+      id,
+      dto.discount_id,
+      actor,
+    );
+  }
+
+  @Delete(':id/verify-discount')
+  @Roles('admin')
+  @ApiOperation({
+    summary: 'Revoke passenger discount eligibility (admin)',
+  })
+  revokeDiscount(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser() actor: AuthUser,
+  ) {
+    return this.users.revokeDiscount(id, actor);
   }
 
   @Delete(':id')
