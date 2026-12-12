@@ -96,6 +96,29 @@ export class BookingsService {
     // Serializable = the strictest isolation level. If two people book the same
     // seat at the same moment, one of them fails (409) instead of both succeeding.
     return this.prisma.$transaction(async (tx) => {
+
+      // Only verified passengers may claim a fare discount.
+      if (discount.discount_percent.gt(0)) {
+        const passenger = assertFound(
+          await tx.user.findUnique({
+            where: { user_id: dto.user_id },
+          }),
+          'User',
+          dto.user_id,
+        );
+
+        if (
+          passenger.verified_discount_id !== discount.discount_id ||
+          !passenger.discount_verified_at ||
+          passenger.discount_verified_by === null
+        ) {
+          throw new ForbiddenException(
+            'You are not verified for this discount. Please contact an administrator.',
+          );
+        }
+      }
+
+
       const taken = await tx.booking.findFirst({
         where: { trip_id: dto.trip_id, seat_id: dto.seat_id, booking_status: { status_name: { not: 'Cancelled' } } },
       });
