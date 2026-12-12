@@ -13,10 +13,10 @@ const prisma = new PrismaClient();
 
 async function seedReferenceData() {
   const simple = [
-    ['role', 'role_name', ['customer', 'admin']],
+   ['role', 'role_name', ['customer', 'admin', 'driver']],
     ['seatType', 'type_name', ['Normal', 'Economy', 'Business', 'VIP']],
-    ['tripStatus', 'status_name', ['Boarding', 'On time', 'Departed', 'Cancelled']],
-    ['bookingStatus', 'status_name', ['Pending', 'Confirmed', 'Cancelled']],
+   ['tripStatus', 'status_name', ['Waiting', 'Boarding', 'On time', 'Departed', 'Completed', 'Cancelled']],
+    ['bookingStatus', 'status_name', ['Pending', 'Confirmed', 'Boarded', 'Passenger no-show', 'Cancelled', 'Refunded', 'Expired']],
     ['paymentMethod', 'method_name', ['Cash', 'E-wallet', 'Bank transfer']],
     ['paymentStatus', 'status_name', ['Unpaid', 'Paid', 'Refunded']],
   ];

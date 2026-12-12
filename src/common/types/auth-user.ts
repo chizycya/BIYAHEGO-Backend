@@ -1,4 +1,4 @@
-export type RoleName = 'customer' | 'admin';
+export type RoleName = 'customer' | 'admin' | 'driver';
 
 /** The logged-in user, taken from the verified JWT. */
 export interface AuthUser {

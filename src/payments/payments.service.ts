@@ -12,11 +12,24 @@ import type { AuthUser } from '../common/types/auth-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
 
+
 const detailInclude = Prisma.validator<Prisma.PaymentInclude>()({
-  booking: true,
+  booking: {
+    select: {
+      booking_id: true,
+      user_id: true,
+      trip_id: true,
+      seat_id: true,
+      booking_status_id: true,
+      discount_id: true,
+      created_at: true,
+      boarded_at: true,
+    },
+  },
   payment_method: true,
   payment_status: true,
 });
+
 
 @Injectable()
 export class PaymentsService {

@@ -1,5 +1,7 @@
+
 // ============================================================
-// BIYAHEGO - final ERD (16 tables)
+// BIYAHEGO - Extended Prisma Schema
+// Original 16 tables preserved, with DriverIncident added.
 // Column names follow the approved documentation (snake_case).
 // Every relation uses onDelete: Restrict and onUpdate: Cascade.
 // ============================================================
@@ -24,7 +26,6 @@ model Role {
   @@map("role")
 }
 
-
 model User {
   user_id       Int      @id @default(autoincrement())
   role_id       Int
@@ -41,6 +42,11 @@ model User {
   role     Role      @relation(fields: [role_id], references: [role_id], onDelete: Restrict, onUpdate: Cascade)
   bookings Booking[]
 
+  assigned_trips Trip[] @relation("TripDriver")
+
+  driver_incidents   DriverIncident[] @relation("IncidentDriver")
+  reported_incidents DriverIncident[] @relation("IncidentReporter")
+
   verified_discount FareDiscount? @relation("VerifiedDiscount", fields: [verified_discount_id], references: [discount_id], onDelete: Restrict, onUpdate: Cascade)
 
   discount_verifier User? @relation("DiscountVerifier", fields: [discount_verified_by], references: [user_id], onDelete: Restrict, onUpdate: Cascade)
@@ -49,7 +55,6 @@ model User {
 
   @@map("user")
 }
-
 
 // ---------- Fleet ----------
 
@@ -92,8 +97,8 @@ model Seat {
   seat_type_id Int
   seat_number  String @db.VarChar(10)
 
-  vehicle   Vehicle   @relation(fields: [vehicle_id], references: [vehicle_id], onDelete: Restrict, onUpdate: Cascade)
-  seat_type SeatType  @relation(fields: [seat_type_id], references: [seat_type_id], onDelete: Restrict, onUpdate: Cascade)
+  vehicle   Vehicle  @relation(fields: [vehicle_id], references: [vehicle_id], onDelete: Restrict, onUpdate: Cascade)
+  seat_type SeatType @relation(fields: [seat_type_id], references: [seat_type_id], onDelete: Restrict, onUpdate: Cascade)
   bookings  Booking[]
 
   @@unique([vehicle_id, seat_number])
@@ -128,14 +133,19 @@ model Trip {
   route_id       Int
   vehicle_id     Int
   trip_status_id Int
+  driver_id      Int?
   departure_time DateTime @db.DateTime(3)
   arrival_time   DateTime @db.DateTime(3)
 
   route       Route      @relation(fields: [route_id], references: [route_id], onDelete: Restrict, onUpdate: Cascade)
   vehicle     Vehicle    @relation(fields: [vehicle_id], references: [vehicle_id], onDelete: Restrict, onUpdate: Cascade)
   trip_status TripStatus @relation(fields: [trip_status_id], references: [trip_status_id], onDelete: Restrict, onUpdate: Cascade)
-  bookings    Booking[]
+  driver      User?      @relation("TripDriver", fields: [driver_id], references: [user_id], onDelete: Restrict, onUpdate: Cascade)
 
+  bookings  Booking[]
+  incidents DriverIncident[]
+
+  @@index([driver_id])
   @@map("trip")
 }
 
@@ -160,6 +170,7 @@ model FareDiscount {
   bookings Booking[]
 
   verified_users User[] @relation("VerifiedDiscount")
+
   @@map("fare_discount")
 }
 
@@ -183,12 +194,16 @@ model Booking {
   discount_id       Int
   created_at        DateTime @default(now()) @db.DateTime(3)
 
+  boarding_pin_hash String?   @db.VarChar(255)
+  boarded_at        DateTime? @db.DateTime(3)
+
   user           User          @relation(fields: [user_id], references: [user_id], onDelete: Restrict, onUpdate: Cascade)
   trip           Trip          @relation(fields: [trip_id], references: [trip_id], onDelete: Restrict, onUpdate: Cascade)
   seat           Seat          @relation(fields: [seat_id], references: [seat_id], onDelete: Restrict, onUpdate: Cascade)
   booking_status BookingStatus @relation(fields: [booking_status_id], references: [booking_status_id], onDelete: Restrict, onUpdate: Cascade)
   fare_discount  FareDiscount  @relation(fields: [discount_id], references: [discount_id], onDelete: Restrict, onUpdate: Cascade)
   payment        Payment?
+  incidents      DriverIncident[]
 
   @@index([trip_id, seat_id])
   @@map("booking")
@@ -227,4 +242,29 @@ model Payment {
   payment_status PaymentStatus @relation(fields: [payment_status_id], references: [payment_status_id], onDelete: Restrict, onUpdate: Cascade)
 
   @@map("payment")
+}
+
+// ---------- Driver accountability ----------
+
+
+
+model DriverIncident {
+  incident_id   Int      @id @default(autoincrement())
+  trip_id       Int
+  booking_id    Int
+  driver_id     Int
+  reported_by   Int
+  incident_type String   @db.VarChar(50)
+  description   String?  @db.VarChar(255)
+  created_at    DateTime @default(now()) @db.DateTime(3)
+
+  driver   User    @relation("IncidentDriver", fields: [driver_id], references: [user_id], onDelete: Restrict, onUpdate: Cascade)
+  trip     Trip    @relation(fields: [trip_id], references: [trip_id], onDelete: Restrict, onUpdate: Cascade)
+  booking  Booking @relation(fields: [booking_id], references: [booking_id], onDelete: Restrict, onUpdate: Cascade)
+  reporter User   @relation("IncidentReporter", fields: [reported_by], references: [user_id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([booking_id, incident_type])
+  @@index([driver_id, incident_type])
+  @@index([trip_id])
+  @@map("driver_incident")
 }
