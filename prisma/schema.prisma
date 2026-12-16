@@ -39,6 +39,10 @@ model User {
   discount_verified_at DateTime? @db.DateTime(3)
   discount_verified_by Int?
 
+  email_verified           Boolean   @default(true)
+  email_verification_token String?   @unique @db.VarChar(64)
+  email_verification_expiry DateTime? @db.DateTime(3)
+
   role     Role      @relation(fields: [role_id], references: [role_id], onDelete: Restrict, onUpdate: Cascade)
   bookings Booking[]
 
