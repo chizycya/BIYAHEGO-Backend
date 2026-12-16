@@ -1,8 +1,6 @@
 node_modules/
 dist/
 coverage/
-.env
-.env.*
 !.env.example
 *.log
 *.db
@@ -11,5 +9,5 @@ coverage/
 
 *.tsbuildinfo
 
-.env
 *.tsbuildinfo
+config.bat
